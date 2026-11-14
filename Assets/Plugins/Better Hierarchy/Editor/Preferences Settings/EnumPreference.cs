@@ -1,7 +1,7 @@
 using System;
 using UnityEditor;
 
-namespace Utilities.BetterHierarchy
+namespace BetterHierarchy
 {
     public static partial class BetterHierarchyPreferences
     {

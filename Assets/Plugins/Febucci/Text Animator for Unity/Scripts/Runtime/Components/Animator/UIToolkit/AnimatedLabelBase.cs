@@ -454,6 +454,7 @@ namespace Febucci.TextAnimatorForUnity.UIToolkit
 
         public int GetFirstCharacterIndexInsidePage() => 0;
         public int GetRenderedCharactersCountInsidePage(int charactersCount) => charactersCount;
+        public bool IsPaginated() => false;
     }
 
 }

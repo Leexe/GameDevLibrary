@@ -313,6 +313,24 @@ namespace Animancer.Editor.TransitionLibraries
         }
 
         /************************************************************************************************************************/
+
+        /// <summary>Adjusts the indices of transition groups when a transition is removed.</summary>
+        public static void AdjustGroupsOnTransitionRemoved(
+            TransitionLibraryWindow window,
+            int transitionIndex)
+        {
+            var groups = window.EditorData.TransitionGroups;
+            for (int i = 0; i < groups.Count; i++)
+            {
+                var group = groups[i];
+                if (group.Index < transitionIndex)
+                    continue;
+
+                group.Index--;
+            }
+        }
+
+        /************************************************************************************************************************/
     }
 }
 

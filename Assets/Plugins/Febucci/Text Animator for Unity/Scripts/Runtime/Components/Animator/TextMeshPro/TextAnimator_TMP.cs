@@ -70,6 +70,9 @@ namespace Febucci.TextAnimatorForUnity.TextMeshPro
         {
             return new TagParserBase[]
             {
+#if NANINOVEL_PRESENT
+                new NaninovelExpressionTagParser(),
+#endif
                 // TPro tag provider
                 new TMPTagParser(tmpComponent.richText, '<', '/', '>')
             };

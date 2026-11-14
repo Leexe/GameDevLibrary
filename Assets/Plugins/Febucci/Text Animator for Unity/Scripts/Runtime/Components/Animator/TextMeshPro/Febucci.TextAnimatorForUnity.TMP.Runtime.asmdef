@@ -24,6 +24,11 @@
             "name": "com.unity.ugui",
             "expression": "2.0.0",
             "define": "TANIM_TMP_PRESENT"
+        },
+        {
+            "name": "com.elringus.naninovel",
+            "expression": "1.21.0",
+            "define": "NANINOVEL_PRESENT"
         }
     ],
     "noEngineReferences": false

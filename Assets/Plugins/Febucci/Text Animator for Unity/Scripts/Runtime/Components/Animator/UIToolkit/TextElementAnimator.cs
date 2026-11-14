@@ -154,6 +154,7 @@ namespace Integrations.UIToolkit.Scripts.Runtime
 
         public int GetFirstCharacterIndexInsidePage() => 0;
         public int GetRenderedCharactersCountInsidePage(int charactersCount) => int.MaxValue;
+        public bool IsPaginated() => false;
 
         MeshData[] sources = new MeshData[0];
         MeshData[] currents = new MeshData[0];

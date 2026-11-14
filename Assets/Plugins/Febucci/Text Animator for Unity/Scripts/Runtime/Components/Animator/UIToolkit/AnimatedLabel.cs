@@ -248,6 +248,16 @@ namespace Febucci.TextAnimatorForUnity // direct namespace for the UITK builder
         bool ShouldSkipCharacter(char character)
             => char.IsWhiteSpace(character);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        bool IsLineBreak(char character)
+        {
+            #if UNITY_6000_5_OR_NEWER
+            return character == '\r' || character == '\n';
+            #else
+            return character == '\n';
+            #endif
+        }
+
         void SetupCharIndexUITkShenanigans(ref int charIndex, string plainText, int glyphIndex, bool hasAdvancedTextGeneration,
             float currentY, float lastY, float heightThreshold)
         {
@@ -262,18 +272,19 @@ namespace Febucci.TextAnimatorForUnity // direct namespace for the UITK builder
             }
             else // Advanced text generation mode
             {
-
+#if !UNITY_6000_5_OR_NEWER
+                // WARNING: This fix seams to be deprecated for unity versions 6.5+
                 // PS UIToolkit doesn't generate glyphs for newlines, trailing spaces, or leading spaces after newlines
                 // DDDDDD:
 
-                // skips trailing spaces before newlines
+                // skips trailing spaces before newlinens
                 while (charIndex < targetCharacters && plainText[charIndex] == ' ')
                 {
                     int nextNonSpace = charIndex;
                     while (nextNonSpace < targetCharacters && plainText[nextNonSpace] == ' ')
                         nextNonSpace++;
 
-                    if (nextNonSpace < targetCharacters && plainText[nextNonSpace] == '\n')
+                    if (nextNonSpace < targetCharacters && IsLineBreak(plainText[nextNonSpace]))
                     {
                         charIndex = nextNonSpace; // Jump to newline position
                         break;
@@ -289,15 +300,18 @@ namespace Febucci.TextAnimatorForUnity // direct namespace for the UITK builder
                         break; // Regular space with glyph
                     }
                 }
+#endif
 
                 // skip all consecutive newlines
                 bool foundNewline = false;
-                while (charIndex < targetCharacters && plainText[charIndex] == '\n')
+                while (charIndex < targetCharacters && IsLineBreak(plainText[charIndex]))
                 {
                     charIndex++;
                     foundNewline = true;
                 }
 
+#if !UNITY_6000_5_OR_NEWER
+                // WARNING: This fix seams to be deprecated for unity versions 6.5+
                 // skip leading spaces after newlines
                 if (foundNewline)
                 {
@@ -306,6 +320,7 @@ namespace Febucci.TextAnimatorForUnity // direct namespace for the UITK builder
                         charIndex++;
                     }
                 }
+#endif
             }
         }
 
@@ -383,7 +398,7 @@ namespace Febucci.TextAnimatorForUnity // direct namespace for the UITK builder
             if(!Application.isPlaying && !EnableInEditMode) return;
             if (string.IsNullOrEmpty(text) || targetCharacters == 0) return;
 
-            #if UNITY_EDITOR
+#if UNITY_EDITOR
             if (!Application.isPlaying && EnableInEditMode)
             {
                 double currentTime = UnityEditor.EditorApplication.timeSinceStartup;
@@ -391,7 +406,7 @@ namespace Febucci.TextAnimatorForUnity // direct namespace for the UITK builder
                 latestPostProcessTime = currentTime;
             }
             else
-            #endif
+#endif
             {
                 int currentFrame = Time.frameCount;
                 if(currentFrame == latestPostProcessFrame) return;

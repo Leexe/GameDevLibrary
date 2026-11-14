@@ -5,7 +5,7 @@ using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Utilities.BetterHierarchy
+namespace BetterHierarchy
 {
     public static partial class BetterHierarchyPreferences
     {

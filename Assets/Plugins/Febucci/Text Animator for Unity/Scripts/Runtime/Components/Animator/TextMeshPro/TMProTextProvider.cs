@@ -40,6 +40,7 @@ namespace Febucci.TextAnimatorForUnity.TextMeshPro
         Color sourceColor;
         int tmpFirstVisibleCharacter;
         int tmpMaxVisibleCharacters;
+        int tmpPageToDisplay;
         //-----
 
         public string GetFullText() => tmpComponent.text;
@@ -97,7 +98,9 @@ namespace Febucci.TextAnimatorForUnity.TextMeshPro
                 || tmpComponent.rectTransform.rect != sourceRect
                 || tmpComponent.color != sourceColor
                 || tmpComponent.firstVisibleCharacter != tmpFirstVisibleCharacter
-                || tmpComponent.maxVisibleCharacters != tmpMaxVisibleCharacters;
+                || tmpComponent.maxVisibleCharacters != tmpMaxVisibleCharacters
+                // pageToDisplay sets havePropertiesChanged but the canvas rebuild clears it before the next animator update
+                || tmpComponent.pageToDisplay != tmpPageToDisplay;
         }
 
 
@@ -108,6 +111,7 @@ namespace Febucci.TextAnimatorForUnity.TextMeshPro
             sourceColor = tmpComponent.color;
             tmpFirstVisibleCharacter = tmpComponent.firstVisibleCharacter;
             tmpMaxVisibleCharacters = tmpComponent.maxVisibleCharacters;
+            tmpPageToDisplay = tmpComponent.pageToDisplay;
 
             TMP_CharacterInfo currentCharInfo;
 
@@ -143,6 +147,16 @@ namespace Febucci.TextAnimatorForUnity.TextMeshPro
             if (tmpComponent.overflowMode == TextOverflowModes.Overflow)
                 return charactersCount;
 
+            if (tmpComponent.overflowMode == TextOverflowModes.Page)
+            {
+                // a page ends where the next one starts since pageInfo.lastCharacterIndex skips line breaks
+                int nextPageIndex = Mathf.Max(tmpComponent.pageToDisplay, 1);
+                int pageEnd = nextPageIndex < tmpComponent.textInfo.pageCount
+                    ? tmpComponent.textInfo.pageInfo[nextPageIndex].firstCharacterIndex
+                    : charactersCount;
+                return pageEnd - GetFirstCharacterIndexInsidePage();
+            }
+
             // firstOverflowCharacterIndex is -1 when no overflow occurs (text fits)
             // In that case, all characters are visible
             var overflowIndex = tmpComponent.firstOverflowCharacterIndex;
@@ -156,6 +170,8 @@ namespace Febucci.TextAnimatorForUnity.TextMeshPro
 
             return tmpComponent.textInfo.pageInfo[tmpComponent.pageToDisplay - 1].firstCharacterIndex;
         }
+
+        public bool IsPaginated() => tmpComponent.overflowMode == TextOverflowModes.Page;
 
         int lastFirstChar;
         int lastMinChar;

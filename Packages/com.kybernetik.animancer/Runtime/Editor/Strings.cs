@@ -138,7 +138,7 @@ namespace Animancer
 
             public const string UpdateModes = Docs + "bugs/update-modes";
 
-            public const string VersionName = "v8.4.0";
+            public const string VersionName = "v8.4.1";
 
             public const string ChangeLogURL = Docs + "changes/animancer-v8-4";
 
