@@ -8,9 +8,9 @@
       "hash": "ceac8d6946b1125fe782cd171fbcb245b567dbf9"
     },
     "com.fmod.fmod-for-unity.v204": {
-      "version": "file:com.fmod.fmod-for-unity.v204",
+      "version": "file:/Users/tuanle/Downloads/fmodstudio20400.tgz",
       "depth": 0,
-      "source": "embedded",
+      "source": "local-tarball",
       "dependencies": {}
     },
     "com.kybernetik.animancer": {
