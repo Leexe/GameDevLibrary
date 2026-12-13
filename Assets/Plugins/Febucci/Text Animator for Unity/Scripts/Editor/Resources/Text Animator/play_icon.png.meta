@@ -4,10 +4,9 @@ AssetOrigin:
   serializedVersion: 1
   productId: 341308
   packageName: Text Animator for Unity | UI Toolkit and Text Mesh Pro
-  packageVersion: 3.24.0
-  assetPath: Assets/Plugins/Febucci/Text Animator for Unity/Scripts/Editor/Resources/Text
-    Animator/play_icon.png
-  uploadId: 1049220
+  packageVersion: 3.20.1
+  assetPath: Assets/Plugins/Febucci/Text Animator for Unity/Scripts/Editor/Resources/Text Animator/play_icon.png
+  uploadId: 1049218
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -64,7 +63,9 @@ TextureImporter:
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
+  spriteTessellationMethod: 0
   spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
   textureType: 8
   textureShape: 1
   singleChannelComponent: 0
@@ -161,3 +162,4 @@ TextureImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

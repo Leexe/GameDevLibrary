@@ -58,7 +58,7 @@ public class LevelManager : PersistentMonoSingleton<LevelManager>
 	/// </summary>
 	private void RemoveDuplicateEventSystems(Scene currentScene)
 	{
-		EventSystem[] eventSystems = FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
+		EventSystem[] eventSystems = FindObjectsByType<EventSystem>();
 		foreach (EventSystem es in eventSystems)
 		{
 			if (es.gameObject.scene != currentScene && es.gameObject.scene.name != "DontDestroyOnLoad")

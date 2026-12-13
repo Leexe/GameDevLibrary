@@ -10,10 +10,21 @@ using UnityEngine;
 )]
 public class DialogueDictionarySO : SerializedScriptableObject
 {
+	[SerializeField]
 	public Dictionary<string, EventReference> MusicMap = new();
+
+	[SerializeField]
 	public Dictionary<string, EventReference> SFXMap = new();
+
+	[SerializeField]
 	public Dictionary<string, EventReference> AmbienceMap = new();
+
+	[SerializeField]
 	public Dictionary<string, Sprite> CharacterSpriteMap = new();
+
+	[SerializeField]
 	public Dictionary<string, Sprite> BackgroundSpriteMap = new();
+
+	[SerializeField]
 	public Dictionary<string, VoiceSO> VoicesMap = new();
 }

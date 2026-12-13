@@ -7,6 +7,7 @@ using FMOD.Studio;
 using FMODUnity;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
+using GUID = FMOD.GUID;
 using Random = UnityEngine.Random;
 using STOP_MODE = FMOD.Studio.STOP_MODE;
 
@@ -72,7 +73,7 @@ public class AudioManager : PersistentMonoSingleton<AudioManager>
 	private VCA _ambientVca;
 	private VCA _gameVca;
 
-	private List<EventInstance> _eventInstances = new();
+	private readonly List<EventInstance> _eventInstances = new();
 	private EventReference _currentMusicReference;
 	private int _channelsInitialized;
 
