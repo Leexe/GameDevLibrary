@@ -36,12 +36,6 @@ namespace FMODUnity
 
 #if UNITY_EDITOR
         internal const int MaximumCoreCount = 16;
-
-        internal static readonly FileLayout[] OldFileLayouts = {
-            FileLayout.Release_1_10,
-            FileLayout.Release_2_0,
-            FileLayout.Release_2_1,
-        };
 #endif
 
         // These need to match the function called by LoadStaticPlugins
@@ -103,6 +97,8 @@ namespace FMODUnity
         // The display name to show for this platform in the UI.
         internal abstract string DisplayName { get; }
 
+        internal abstract string FolderName { get; }
+
         // Declares the Unity RuntimePlatforms this platform implements.
         internal abstract void DeclareRuntimePlatforms(Settings settings);
 
@@ -162,7 +158,7 @@ namespace FMODUnity
         {
             foreach (BinaryFileInfo info in GetBinaryFileInfo(buildTarget, binaryType))
             {
-                yield return info.LatestLocation();
+                yield return info.GetLocation();
             }
         }
 
@@ -178,48 +174,20 @@ namespace FMODUnity
 
             private readonly FileRecord fileRecord;
 
-            public string LatestLocation()
+            public string GetLocation()
             {
-                return GetLocation(FileLayout.Latest);
-            }
-
-            public IEnumerable<string> OldLocations()
-            {
-                foreach (FileLayout layout in OldFileLayouts)
-                {
-                    string location = GetLocation(layout);
-
-                    if (location != null)
-                    {
-                        yield return location;
-                    }
-                }
-            }
-
-            private string GetLocation(FileLayout layout)
-            {
-                string basePath = GetBasePath(layout);
+                string basePath = GetBasePath();
 
                 if (basePath == null)
                 {
                     return null;
                 }
 
-                bool absolute;
-                string path;
-                fileRecord.GetPath(layout, out path, out absolute);
-
-                if (absolute)
-                {
-                    return path;
-                }
-                else
-                {
-                    return string.Format("{0}/{1}", basePath, path);
-                }
+                string path = fileRecord.GetPath();
+                return string.Format("{0}/{1}", basePath, path);
             }
 
-            protected abstract string GetBasePath(FileLayout layout);
+            protected abstract string GetBasePath();
         }
 
         internal class BinaryFileInfo : FileInfo
@@ -234,27 +202,9 @@ namespace FMODUnity
             private readonly Platform platform;
             private readonly BuildTarget buildTarget;
 
-            protected override string GetBasePath(FileLayout layout)
+            protected override string GetBasePath()
             {
-                BinaryAssetFolderInfo info = platform.GetBinaryAssetFolder(buildTarget);
-
-                if (layout < info.oldestLayout)
-                {
-                    return null;
-                }
-
-                switch (layout)
-                {
-                    case FileLayout.Release_1_10:
-                        return info.path_1_10;
-                    case FileLayout.Release_2_0:
-                        return string.Format("Assets/Plugins/FMOD/lib/{0}", info.baseName);
-                    case FileLayout.Release_2_1:
-                    case FileLayout.Release_2_2:
-                        return $"{RuntimeUtils.PluginBasePath}/platforms/{info.baseName}/lib";
-                    default:
-                        throw new ArgumentException("Unrecognised file layout: " + layout);
-                }
+                return $"{RuntimeUtils.PluginBasePath}/platforms/{platform.FolderName}/lib";
             }
         }
 
@@ -262,58 +212,15 @@ namespace FMODUnity
         {
             public FileRecord(string latestPath)
             {
-                this.latestPath = latestPath;
-                pathVersions = null;
-            }
-
-            public FileRecord WithAbsoluteVersion(FileLayout layout, string path)
-            {
-                AddVersion(layout, path, true);
-                return this;
-            }
-
-            public FileRecord WithRelativeVersion(FileLayout layout, string path)
-            {
-                AddVersion(layout, path, false);
-                return this;
-            }
-
-            private void AddVersion(FileLayout layout, string path, bool absolute)
-            {
-                if (pathVersions == null)
-                {
-                    pathVersions = new Dictionary<FileLayout, PathInfo>();
-                }
-
-                pathVersions.Add(layout, new PathInfo() { path = path, absolute = absolute });
-            }
-
-            public void GetPath(FileLayout layout, out string path, out bool absolute)
-            {
-                if (pathVersions != null)
-                {
-                    PathInfo pathForLayout;
-
-                    if (pathVersions.TryGetValue(layout, out pathForLayout))
-                    {
-                        absolute = pathForLayout.absolute;
-                        path = pathForLayout.path;
-                        return;
-                    }
-                }
-
-                absolute = false;
                 path = latestPath;
             }
 
-            private struct PathInfo
+            public string GetPath()
             {
-                public string path;
-                public bool absolute;
+                return path;
             }
 
-            private readonly string latestPath;
-            private Dictionary<FileLayout, PathInfo> pathVersions;
+            private readonly string path;
         }
 
         internal IEnumerable<BinaryFileInfo> GetBinaryFileInfo(BuildTarget buildTarget, BinaryType binaryType)
@@ -355,27 +262,9 @@ namespace FMODUnity
 
             private readonly Platform platform;
 
-            protected override string GetBasePath(FileLayout layout)
+            protected override string GetBasePath()
             {
-                BinaryAssetFolderInfo info = platform.GetBinaryAssetFolder(platform.GetBuildTargets().First());
-
-                if (layout < info.oldestLayout)
-                {
-                    return null;
-                }
-
-                switch (layout)
-                {
-                    case FileLayout.Release_1_10:
-                        return "Plugins/FMOD/Wrapper";
-                    case FileLayout.Release_2_0:
-                        return "Plugins/FMOD/src/Runtime/wrapper";
-                    case FileLayout.Release_2_1:
-                    case FileLayout.Release_2_2:
-                        return $"{RuntimeUtils.PluginBasePath}/platforms/{info.baseName}/src";
-                    default:
-                        throw new ArgumentException("Unrecognised file layout: " + layout);
-                }
+                return $"{RuntimeUtils.PluginBasePath}/platforms/{platform.FolderName}/src";
             }
         }
 
@@ -390,15 +279,6 @@ namespace FMODUnity
         internal BinaryFileInfo CreateFileInfo(FileRecord record, BuildTarget buildTarget, BinaryType binaryType)
         {
             return new BinaryFileInfo(this, record, buildTarget, binaryType);
-        }
-
-        internal virtual IEnumerable<string> GetObsoleteAssetPaths()
-        {
-            foreach (string path in GetObsoleteFiles())
-            {
-                yield return $"{RuntimeUtils.PluginBasePath}/{path}";
-                yield return $"{RuntimeUtils.PluginBasePathDefault}/{path}";
-            }
         }
 
         // Called by Settings.CanBuildTarget to get the required binaries for the current
@@ -417,38 +297,6 @@ namespace FMODUnity
             return GetBinaryPaths(buildTarget, binaryType, RuntimeUtils.PluginBasePath);
         }
 
-        public enum FileLayout : uint
-        {
-            Release_1_10,
-            Release_2_0,
-            Release_2_1,
-            Release_2_2,
-            Latest = Release_2_2,
-        }
-
-        protected class BinaryAssetFolderInfo
-        {
-            public BinaryAssetFolderInfo(string baseName, string path_1_10)
-            {
-                this.baseName = baseName;
-                this.path_1_10 = path_1_10;
-                this.oldestLayout = FileLayout.Release_1_10;
-            }
-
-            public BinaryAssetFolderInfo(string baseName, FileLayout oldestLayout)
-            {
-                this.baseName = baseName;
-                this.path_1_10 = null;
-                this.oldestLayout = oldestLayout;
-            }
-
-            public string baseName { get; private set; }
-            public string path_1_10 { get; private set; }
-            public FileLayout oldestLayout { get; private set; }
-        }
-
-        protected abstract BinaryAssetFolderInfo GetBinaryAssetFolder(BuildTarget buildTarget);
-
         protected abstract IEnumerable<FileRecord> GetBinaryFiles(BuildTarget buildTarget, bool allVariants, string suffix);
 
         protected virtual IEnumerable<FileRecord> GetOptionalBinaryFiles(BuildTarget buildTarget, bool allVariants)
@@ -457,11 +305,6 @@ namespace FMODUnity
         }
 
         protected virtual IEnumerable<FileRecord> GetSourceFiles()
-        {
-            yield break;
-        }
-
-        protected virtual IEnumerable<string> GetObsoleteFiles()
         {
             yield break;
         }
@@ -520,7 +363,7 @@ namespace FMODUnity
                     if (Environment.Is64BitProcess)
                     {
                         // Add a "64" suffix and try again
-                        string pluginPath64 = GetPluginPath(pluginName + "64");
+                        string pluginPath64 = GetPluginPath(string.Format("{0}64", pluginName));
                         result = coreSystem.loadPlugin(pluginPath64, out handle);
                     }
                 }
@@ -546,9 +389,9 @@ namespace FMODUnity
 
                 if (type == null)
                 {
-                    RuntimeUtils.DebugLogWarningFormat(
+                    RuntimeUtils.DebugLogWarning(string.Format(
                         "FMOD: {0} static plugins specified, but the {1} class was not found.",
-                        StaticPlugins.Count, className);
+                        StaticPlugins.Count.ToString(), className));
                     return;
                 }
 
@@ -557,17 +400,17 @@ namespace FMODUnity
 
                 if (method == null)
                 {
-                    RuntimeUtils.DebugLogWarningFormat(
+                    RuntimeUtils.DebugLogWarning(string.Format(
                         "FMOD: {0} static plugins specified, but the {1}.{2} method was not found.",
-                        StaticPlugins.Count, className, RegisterStaticPluginsFunctionName);
+                        StaticPlugins.Count.ToString(), className, RegisterStaticPluginsFunctionName));
                     return;
                 }
 
                 method.Invoke(null, new object[] { coreSystem, reportResult });
 #else
-                RuntimeUtils.DebugLogWarningFormat(
+                RuntimeUtils.DebugLogWarning(string.Format(
                     "FMOD: {0} static plugins specified, but static plugins are only supported on the IL2CPP scripting backend",
-                    StaticPlugins.Count);
+                    StaticPlugins.Count.ToString()));
 #endif
             }
         }
@@ -667,6 +510,7 @@ namespace FMODUnity
         }
 
         // A property value that can be inherited from the parent or overridden.
+        [Serializable]
         public class Property<T>
         {
             public T Value;
@@ -973,6 +817,11 @@ namespace FMODUnity
                     return DefaultThreadAffinities;
                 }
             }
+        }
+
+        internal virtual FMOD.THREAD_STACK_SIZE GetStackSize()
+        {
+            return FMOD.THREAD_STACK_SIZE.DEFAULT;
         }
 
         internal PropertyThreadAffinityList ThreadAffinitiesProperty { get { return threadAffinities; } }

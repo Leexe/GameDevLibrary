@@ -273,7 +273,8 @@ namespace FMODUnityResonance
                             string dspNameSb;
                             int unusedInt = 0;
                             uint unusedUint = 0;
-                            dsp.getInfo(out dspNameSb, out unusedUint, out unusedInt, out unusedInt, out unusedInt);
+                            FMOD.DSP_MODE unusedMode = FMOD.DSP_MODE.FILTER;
+                            dsp.getInfo(out dspNameSb, out unusedUint, out unusedInt, out unusedMode);
                             if (dspNameSb.ToString().Equals(listenerPluginName) && dsp.hasHandle())
                             {
                                 return dsp;
@@ -283,7 +284,7 @@ namespace FMODUnityResonance
                     busses[currentBus].unlockChannelGroup();
                 }
             }
-            RuntimeUtils.DebugLogError(listenerPluginName + " not found in the FMOD project.");
+            RuntimeUtils.DebugLogError(string.Format("{0} not found in the FMOD project.", listenerPluginName));
             return dsp;
         }
     }

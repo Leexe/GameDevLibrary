@@ -34,6 +34,7 @@ namespace FMODUnity
         }
 
         internal override string DisplayName { get { return "Editor"; } }
+        internal override string FolderName { get { return null; } }
         internal override void DeclareRuntimePlatforms(Settings settings)
         {
             settings.DeclareRuntimePlatform(RuntimePlatform.OSXEditor, this);
@@ -47,11 +48,6 @@ namespace FMODUnity
         }
 
         internal override Legacy.Platform LegacyIdentifier { get { return Legacy.Platform.PlayInEditor; } }
-
-        protected override BinaryAssetFolderInfo GetBinaryAssetFolder(BuildTarget buildTarget)
-        {
-            return null;
-        }
 
         protected override IEnumerable<FileRecord> GetBinaryFiles(BuildTarget buildTarget, bool allVariants, string suffix)
         {
@@ -130,5 +126,14 @@ namespace FMODUnity
             new CodecChannelCount { format = CodecType.FADPCM, channels = 0 },
             new CodecChannelCount { format = CodecType.Vorbis, channels = 256 },
         };
+
+        internal override FMOD.THREAD_STACK_SIZE GetStackSize()
+        {
+#if UNITY_EDITOR_LINUX
+            return PlatformLinux.staticGetStackSize();
+#else
+            return FMOD.THREAD_STACK_SIZE.DEFAULT;
+#endif
+        }
     }
 }

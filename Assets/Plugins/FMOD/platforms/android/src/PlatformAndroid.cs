@@ -36,6 +36,7 @@ namespace FMODUnity
         }
 
         internal override string DisplayName { get { return "Android"; } }
+        internal override string FolderName { get { return "android"; } }
         internal override void DeclareRuntimePlatforms(Settings settings)
         {
             settings.DeclareRuntimePlatform(RuntimePlatform.Android, this);
@@ -49,17 +50,11 @@ namespace FMODUnity
 
         internal override Legacy.Platform LegacyIdentifier { get { return Legacy.Platform.Android; } }
 
-        protected override BinaryAssetFolderInfo GetBinaryAssetFolder(BuildTarget buildTarget)
-        {
-            return new BinaryAssetFolderInfo("android", "Plugins/Android/libs");
-        }
-
         private static readonly string[] Architectures = { "arm64-v8a", "armeabi-v7a", "x86", "x86_64" };
 
         protected override IEnumerable<FileRecord> GetBinaryFiles(BuildTarget buildTarget, bool allVariants, string suffix)
         {
-            yield return new FileRecord("fmod.jar")
-                .WithAbsoluteVersion(FileLayout.Release_1_10, "Plugins/Android/fmod.jar");
+            yield return new FileRecord("fmod.jar");
 
             foreach (string architecture in Architectures)
             {

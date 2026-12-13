@@ -36,13 +36,6 @@ namespace FMODUnity
 
         private static readonly List<UpdateTask> updateTasks = new List<UpdateTask>() {
             UpdateTask.Create(
-                type: UpdateTaskType.ReorganizePluginFiles,
-                name: L10n.Tr("Reorganize Plugin Files"),
-                description: L10n.Tr("Move FMOD for Unity files to match the latest layout."),
-                execute: FileReorganizer.ShowWindow,
-                checkComplete: FileReorganizer.IsUpToDate
-            ),
-            UpdateTask.Create(
                 type: UpdateTaskType.UpdateEventReferences,
                 name: L10n.Tr("Update Event References"),
                 description: L10n.Tr("Find event references that use the obsolete [FMODUnity.EventRef] attribute and update them to use the FMODUnity.EventReference type."),
@@ -58,7 +51,6 @@ namespace FMODUnity
         private AudioListener[] unityListeners;
         private StudioListener[] fmodListeners;
         private Vector2 scroll1, scroll2, pageScrollPos;
-        private Vector2 stagingDetailsScroll;
         private bool bFoundUnityListener;
         private bool bFoundFmodListener;
 
@@ -91,10 +83,6 @@ namespace FMODUnity
         private bool isValidSource = true;
         private string invalidMessage;
 
-        private static StagingSystem.UpdateStep nextStagingStep;
-
-        private static bool IsStagingUpdateInProgress => nextStagingStep != null;
-
         private Vector2 ignoreFileScrollPosition = Vector2.zero;
 
         private const string IgnoreFileText =
@@ -117,8 +105,8 @@ namespace FMODUnity
 fmod_editor.log";
 
         private const string GitAttributesText =
-@"Assets/Plugins/FMOD/**/*.bundle text eol=lf
-Assets/Plugins/FMOD/**/Info.plist text eol=lf";
+@"Packages/com.fmod.fmod-for-unity/**/*.bundle text eol=lf
+Packages/com.fmod.fmod-for-unity/**/Info.plist text eol=lf";
 
         private enum PAGES : int
         {
@@ -135,7 +123,6 @@ Assets/Plugins/FMOD/**/Info.plist text eol=lf";
 
         public enum UpdateTaskType
         {
-            ReorganizePluginFiles,
             UpdateEventReferences,
         }
 
@@ -182,12 +169,6 @@ Assets/Plugins/FMOD/**/Info.plist text eol=lf";
             }
         }
 
-        private static void DoNextStagingStep()
-        {
-            nextStagingStep.Execute();
-            nextStagingStep = StagingSystem.GetNextUpdateStep();
-        }
-
         public static void Startup()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -210,9 +191,7 @@ Assets/Plugins/FMOD/**/Info.plist text eol=lf";
                 EditorUtility.SetDirty(settings);
             }
 
-            nextStagingStep = StagingSystem.Startup();
-
-            if (!settings.HideSetupWizard || IsStagingUpdateInProgress)
+            if (!settings.HideSetupWizard)
             {
                 ShowAssistant();
             }
@@ -294,12 +273,6 @@ Assets/Plugins/FMOD/**/Info.plist text eol=lf";
             EditorGUILayout.Space();
             GUILayout.Box(logoTexture, titleStyle);
             EditorGUILayout.Space();
-
-            if (IsStagingUpdateInProgress)
-            {
-                StagingUpdatePage();
-                return;
-            }
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -909,74 +882,6 @@ Assets/Plugins/FMOD/**/Info.plist text eol=lf";
                 }
 
                 GUILayout.FlexibleSpace();
-            }
-        }
-
-        private void StagingUpdatePage()
-        {
-            GUILayout.Space(25);
-
-            string message = string.Format(L10n.Tr("Welcome to FMOD for Unity {0}."),
-                EditorUtils.VersionString(FMOD.VERSION.number));
-
-            EditorGUILayout.LabelField(message, titleStyle);
-
-            EditorGUILayout.Space();
-
-            EditorGUILayout.LabelField(
-                L10n.Tr("To complete the installation, we need to update the FMOD native libraries.\n") +
-                L10n.Tr("This involves a few steps:"), titleStyle);
-
-            EditorGUILayout.Space();
-
-            float nameWidth = 200;
-
-            using (new GUILayout.VerticalScope(columnStyle))
-            {
-
-                foreach (StagingSystem.UpdateStep step in StagingSystem.UpdateSteps)
-                {
-                    bool complete = step.Stage < nextStagingStep.Stage;
-
-                    Color oldColor = GUI.backgroundColor;
-                    GUI.backgroundColor = complete ? Color.green : Color.yellow;
-
-                    using (new GUILayout.HorizontalScope(GUI.skin.box))
-                    {
-                        GUILayout.Label(complete ? tickTexture : crossTexture, iconStyle);
-
-                        EditorGUILayout.LabelField(step.Name, titleLeftStyle, GUILayout.Width(nameWidth));
-                        EditorGUILayout.LabelField(step.Description, descriptionStyle);
-                    }
-
-                    GUI.backgroundColor = oldColor;
-                }
-
-                EditorGUILayout.Space();
-
-                EditorGUILayout.LabelField(L10n.Tr("Next step:"), titleStyle);
-
-                using (new GUILayout.HorizontalScope())
-                {
-                    GUILayout.FlexibleSpace();
-
-                    if (GUILayout.Button(nextStagingStep.Name, buttonStyle, GUILayout.ExpandWidth(false)))
-                    {
-                        EditorApplication.delayCall += DoNextStagingStep;
-                    }
-
-                    GUILayout.FlexibleSpace();
-                }
-
-                EditorGUILayout.Space();
-
-                using (var scope = new EditorGUILayout.ScrollViewScope(stagingDetailsScroll))
-                {
-                    stagingDetailsScroll = scope.scrollPosition;
-                    GUIStyle longDescStyle = descriptionStyle;
-                    longDescStyle.fixedWidth = 0;
-                    EditorGUILayout.LabelField(nextStagingStep.Details, longDescStyle);
-                }
             }
         }
     }

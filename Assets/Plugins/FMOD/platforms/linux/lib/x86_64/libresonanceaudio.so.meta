@@ -1,7 +1,5 @@
 fileFormatVersion: 2
 guid: bca6f630c310b4945b52486d2ed1da0a
-timeCreated: 1511469552
-licenseType: Free
 PluginImporter:
   serializedVersion: 1
   iconMap: {}
@@ -39,18 +37,10 @@ PluginImporter:
       enabled: 0
       settings:
         CPU: None
-    OSXIntel64:
-      enabled: 0
-      settings:
-        CPU: None
     OSXUniversal:
       enabled: 0
       settings:
         CPU: None
-    SamsungTV:
-      enabled: 0
-      settings:
-        STV_MODEL: STANDARD_15
     Win:
       enabled: 0
       settings:

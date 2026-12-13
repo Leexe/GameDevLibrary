@@ -69,13 +69,19 @@ namespace FMODUnity
                 string projectPath = settings.SourceProjectPath;
                 string projectFolder = Path.GetDirectoryName(projectPath);
                 string buildFolder = RuntimeUtils.GetCommonPlatformPath(Path.Combine(projectFolder, BuildFolder));
-                if (!Directory.Exists(buildFolder) ||
-                    Directory.GetDirectories(buildFolder).Length == 0 ||
-                    Directory.GetFiles(Directory.GetDirectories(buildFolder)[0], "*.bank", SearchOption.AllDirectories).Length == 0
-                    )
+                if (!Directory.Exists(buildFolder) || !Directory.EnumerateDirectories(buildFolder).Any())
                 {
                     valid = false;
                     reason = string.Format(L10n.Tr("The FMOD Studio project '{0}' does not contain any built banks. Please build your project in FMOD Studio."), settings.SourceProjectPath);
+                    return;
+                }
+
+                string defaultBankFolder = RuntimeUtils.GetCommonPlatformPath(Path.Combine(buildFolder, EditorSettings.Instance.CurrentEditorPlatform.BuildDirectory));
+
+                if (!Directory.Exists(defaultBankFolder))
+                {
+                    valid = false;
+                    reason = string.Format(L10n.Tr("Platform build directory '{0}' does not exist. Please build your project in FMOD Studio."), defaultBankFolder);
                     return;
                 }
             }
@@ -200,11 +206,6 @@ namespace FMODUnity
         public static Texture2D LoadImage(string filename)
         {
             Texture2D texture = EditorGUIUtility.Load($"{RuntimeUtils.PluginBasePath}/images/{filename}") as Texture2D;
-
-            if (texture == null)
-            {
-                texture = EditorGUIUtility.Load($"Assets/Editor Default Resources/FMOD/{filename}") as Texture2D;
-            }
 
             return texture;
         }
@@ -449,7 +450,6 @@ namespace FMODUnity
             Settings.Initialize();
             Settings.EditorSettings.CheckActiveBuildTarget();
 
-            CheckBaseFolderGUID();
             CheckMacLibraries();
 
             Legacy.CleanTemporaryChanges();
@@ -1132,101 +1132,6 @@ namespace FMODUnity
             return eventGuid;
         }
 
-        // The FMOD base folder needs to have a known GUID so that we can find it
-        // if it has been moved, and so that platform specific integration packages can
-        // be installed correctly.
-        //
-        // However, old FMOD packages didn't specify a GUID for the base folder, meaning Unity
-        // would generate a new one. If this is the case, we need to patch the metadata with
-        // the correct GUID.
-        private static void CheckBaseFolderGUID()
-        {
-            if (string.IsNullOrEmpty(AssetDatabase.GUIDToAssetPath(RuntimeUtils.BaseFolderGUID)))
-            {
-                string folderPath = RuntimeUtils.PluginBasePathDefault;
-
-                if (!Directory.Exists(folderPath))
-                {
-                    Debug.LogErrorFormat("FMOD: Couldn't find base folder by GUID ({0}) or path ({1})",
-                        RuntimeUtils.BaseFolderGUID, RuntimeUtils.PluginBasePathDefault);
-                    return;
-                }
-
-                const string DialogTitle = "Update FMOD Folder Metadata";
-
-                bool update = EditorUtility.DisplayDialog(DialogTitle,
-                    $"The metadata for the {folderPath} folder needs to be updated"
-                    + " so that FMOD can locate required files.\n\n"
-                    + "After this change you may move the FMOD folder to any location within your project.",
-                    "Update Metadata", "Ignore");
-
-                while (update)
-                {
-                    string error = ReplaceMetaFileGUID(folderPath, RuntimeUtils.BaseFolderGUID);
-
-                    if (error == null)
-                    {
-                        return;
-                    }
-
-                    update = EditorUtility.DisplayDialog(DialogTitle,
-                        $"Error updating metadata for {folderPath}:\n\n{error}\n\nDo you want to try again?",
-                        "Try Again", "Ignore");
-                }
-            }
-        }
-
-        private static string ReplaceMetaFileGUID(string assetPath, string newGUID)
-        {
-            try
-            {
-                string filePath = $"{assetPath}.meta";
-
-                if (!AssetDatabase.MakeEditable(filePath))
-                {
-                    return $"Failed to open {filePath} for editing";
-                }
-
-                string[] lines = File.ReadAllLines(filePath);
-
-                const string GuidPrefix = "guid:";
-                bool guidReplaced = false;
-
-                using (StreamWriter stream = File.CreateText(filePath))
-                {
-                    foreach (string line in lines)
-                    {
-                        if (!guidReplaced && line.StartsWith(GuidPrefix))
-                        {
-                            guidReplaced = true;
-                            stream.WriteLine($"{GuidPrefix} {newGUID}");
-                        }
-                        else
-                        {
-                            stream.WriteLine(line);
-                        }
-                    }
-                }
-
-                if (!guidReplaced)
-                {
-                    return $"Couldn't find a line starting with '{GuidPrefix}' in {filePath}";
-                }
-
-                Debug.LogFormat("FMOD: Updated the GUID for {0} to {1}", assetPath, newGUID);
-
-                AssetDatabase.ImportAsset(assetPath);
-
-                return null;
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarningFormat("FMOD: Failed to update the GUID for {0}: {1}", assetPath, e.Message);
-
-                return e.Message;
-            }
-        }
-
         private static void CheckMacLibraries()
         {
             Platform platformMac = EditorSettings.Instance.GetPlatform(BuildTarget.StandaloneOSX);
@@ -1336,18 +1241,6 @@ namespace FMODUnity
             }
         }
 
-        public static string WritableAssetPath(string cacheAssetName)
-        {
-            if (RuntimeUtils.PluginBasePath.StartsWith("Assets/"))
-            {
-                return $"{RuntimeUtils.PluginBasePath}/Cache/Editor/{cacheAssetName}.asset";
-            }
-            else
-            {
-                return $"Assets/Plugins/FMOD/Cache/Editor/{cacheAssetName}.asset";
-            }
-        }
-
 #if FMOD_SERIALIZE_GUID_ONLY
         public static string PathFromGUID(FMOD.GUID guid)
         {
@@ -1367,356 +1260,6 @@ namespace FMODUnity
         }
 #endif
     }
-
-    public class StagingSystem
-    {
-        private static string PlatformsFolder => $"{RuntimeUtils.PluginBasePath}/platforms";
-        private static string StagingFolder => $"{RuntimeUtils.PluginBasePath}/staging";
-        private const string AnyCPU = "AnyCPU";
-
-        private static readonly LibInfo[] LibrariesToUpdate = {
-            new LibInfo() {cpu = "x86", os = "Windows",  lib = "fmodstudioL.dll", platform = "win", setPlatformCPU = false, buildTarget = BuildTarget.StandaloneWindows},
-            new LibInfo() {cpu = "x86_64", os = "Windows", lib = "fmodstudioL.dll", platform = "win", setPlatformCPU = false, buildTarget = BuildTarget.StandaloneWindows64},
-            new LibInfo() {cpu = "x86_64", os = "Linux", lib = "libfmodstudioL.so", platform = "linux", setPlatformCPU = false, buildTarget = BuildTarget.StandaloneLinux64},
-            new LibInfo() {cpu = AnyCPU, os = "OSX", lib = "fmodstudioL.bundle", platform = "mac", setPlatformCPU = true, buildTarget = BuildTarget.StandaloneOSX},
-#if UNITY_2023_1_OR_NEWER
-            new LibInfo() {cpu = "ARM64", os = "Windows", lib = "fmodstudioL.dll", platform = "win", setPlatformCPU = true, buildTarget = BuildTarget.StandaloneWindows64},
-#endif
-        };
-
-        public static bool SourceLibsExist
-        {
-            get
-            {
-                return LibrariesToUpdate.Any((info) =>
-                {
-                    string sourcePath = GetSourcePath(info);
-
-                    if (sourcePath != null)
-                    {
-                        return AssetImporter.GetAtPath(sourcePath) as PluginImporter != null;
-                    }
-                    else
-                    {
-                        return false;
-                    }
-                });
-            }
-        }
-
-        private struct LibInfo
-        {
-            public string cpu;
-            public string os;
-            public string lib;
-            public string platform;
-            public bool setPlatformCPU;
-            public BuildTarget buildTarget;
-        };
-
-        private static string GetTargetPath(LibInfo libInfo)
-        {
-            foreach (Platform.FileLayout layout in Platform.OldFileLayouts)
-            {
-                string path = GetTargetPath(libInfo, layout);
-
-                if (EditorUtils.AssetExists(path))
-                {
-                    return path;
-                }
-            }
-
-            return null;
-        }
-
-        private static string GetTargetPath(LibInfo libInfo, Platform.FileLayout layout)
-        {
-            switch (layout)
-            {
-                case Platform.FileLayout.Release_1_10:
-                    return $"Assets/Plugins/{CPUAndLibPath(libInfo)}";
-                case Platform.FileLayout.Release_2_0:
-                    return $"Assets/Plugins/FMOD/lib/{libInfo.platform}/{CPUAndLibPath(libInfo)}";
-                case Platform.FileLayout.Release_2_1:
-                case Platform.FileLayout.Release_2_2:
-                    return $"{PlatformsFolder}/{libInfo.platform}/lib/{CPUAndLibPath(libInfo)}";
-                default:
-                    throw new ArgumentException("Unrecognised file layout: " + layout);
-            }
-        }
-
-        private static string CPUAndLibPath(LibInfo libInfo)
-        {
-            return (libInfo.cpu == AnyCPU) ? libInfo.lib : $"{libInfo.cpu}/{libInfo.lib}";
-        }
-
-        private static string GetSourcePath(LibInfo libInfo)
-        {
-            return $"{StagingFolder}/{libInfo.platform}/lib/{CPUAndLibPath(libInfo)}";
-        }
-
-        public class UpdateStep
-        {
-            internal Settings.SharedLibraryUpdateStages Stage;
-            public string Name;
-            public string Description;
-            public string Details;
-            public Action Execute;
-
-            public void CacheDetails()
-            {
-                Details = GetDetails();
-            }
-
-            private Func<string> GetDetails;
-
-            internal static UpdateStep Create(Settings.SharedLibraryUpdateStages stage, string name, string description,
-                Func<string> details, Action execute)
-            {
-                return new UpdateStep() {
-                    Stage = stage,
-                    Name = name,
-                    Description = description,
-                    GetDetails = details,
-                    Execute = execute,
-                };
-            }
-        }
-
-        public static readonly UpdateStep[] UpdateSteps = {
-            UpdateStep.Create(
-                stage: Settings.SharedLibraryUpdateStages.DisableExistingLibraries,
-                name: L10n.Tr("Disable Existing Native Libraries"),
-                description: L10n.Tr("Disable the existing FMOD native libraries so that Unity will not load them at startup time."),
-                details: () => {
-                    IEnumerable<PluginImporter> importers =
-                        LibrariesToUpdate.Select(GetPluginImporter).Where(p => p != null);
-
-                    if (!importers.Any())
-                    {
-                        return string.Empty;
-                    }
-
-                    IEnumerable<string> paths = importers.Select(p => $"\n* {p.assetPath}");
-
-                    return string.Format(L10n.Tr("This will disable these native libraries:{0}"),string.Join(string.Empty, paths));
-                },
-                execute: () => {
-                    foreach (LibInfo libInfo in LibrariesToUpdate)
-                    {
-                        PluginImporter pluginImporter = GetPluginImporter(libInfo);
-                        if (pluginImporter != null && pluginImporter.GetCompatibleWithEditor())
-                        {
-                            pluginImporter.SetCompatibleWithEditor(false);
-                            pluginImporter.SetCompatibleWithAnyPlatform(false);
-                            EditorUtility.SetDirty(pluginImporter);
-                            pluginImporter.SaveAndReimport();
-                        }
-                    }
-
-                    Settings.Instance.SharedLibraryUpdateStage = Settings.SharedLibraryUpdateStages.RestartUnity;
-                    Settings.Instance.SharedLibraryTimeSinceStart = EditorApplication.timeSinceStartup;
-                    EditorUtility.SetDirty(Settings.Instance);
-                }
-            ),
-
-            UpdateStep.Create(
-                stage: Settings.SharedLibraryUpdateStages.RestartUnity,
-                name: L10n.Tr("Restart Unity"),
-                description: L10n.Tr("Restart Unity so that it releases its lock on the existing FMOD native libraries."),
-                details: () => {
-                    return L10n.Tr("This will restart Unity. You will be prompted to save your work if you have unsaved scene modifications.");
-                },
-                execute: () => {
-                    if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
-                    {
-                        EditorApplication.OpenProject(Environment.CurrentDirectory);
-                    }
-                }
-            ),
-
-            UpdateStep.Create(
-                stage: Settings.SharedLibraryUpdateStages.CopyNewLibraries,
-                name: L10n.Tr("Copy New Native Libraries"),
-                description: L10n.Tr("Copy the new FMOD native libraries to the correct location and enable them."),
-                details: () => {
-                    List<string> actions = new List<string>();
-
-                    foreach (LibInfo libInfo in LibrariesToUpdate)
-                    {
-                        string sourcePath = GetSourcePath(libInfo);
-                        string targetPath = GetTargetPath(libInfo);
-
-                        if (EditorUtils.AssetExists(sourcePath))
-                        {
-                            if (targetPath != null)
-                            {
-                                actions.Add($"Delete {targetPath}");
-                            }
-
-                            targetPath = GetTargetPath(libInfo, Platform.FileLayout.Latest);
-
-                            actions.Add($"Copy {sourcePath} to {targetPath}");
-                        }
-
-                        if (targetPath != null)
-                        {
-                            actions.Add($"Enable {targetPath}");
-                        }
-                    }
-
-                    actions.Add($"Remove {StagingFolder}");
-
-                    return string.Format(L10n.Tr("This will do the following:\n* {0}"), string.Join("\n* ", actions));
-                },
-                execute: () => {
-                    bool allCopiesSucceeded = true;
-
-                    foreach (LibInfo libInfo in LibrariesToUpdate)
-                    {
-                        string sourcePath = GetSourcePath(libInfo);
-                        string targetPath = GetTargetPath(libInfo);
-
-                        if (EditorUtils.AssetExists(sourcePath))
-                        {
-                            if (targetPath != null)
-                            {
-                                if (!AssetDatabase.DeleteAsset(targetPath))
-                                {
-                                    RuntimeUtils.DebugLogError(string.Format("FMOD: Could not delete {0}", targetPath));
-                                }
-                            }
-
-                            targetPath = GetTargetPath(libInfo, Platform.FileLayout.Latest);
-
-                            EditorUtils.EnsureFolderExists(EditorUtils.GetParentFolder(targetPath));
-
-                            if (!AssetDatabase.CopyAsset(sourcePath, targetPath))
-                            {
-                                RuntimeUtils.DebugLogError(string.Format("FMOD: Could not copy {0} to {1}", sourcePath, targetPath));
-                                allCopiesSucceeded = false;
-                            }
-                        }
-
-                        PluginImporter pluginImporter = AssetImporter.GetAtPath(targetPath) as PluginImporter;
-
-                        if (pluginImporter != null)
-                        {
-                            pluginImporter.ClearSettings();
-                            pluginImporter.SetCompatibleWithEditor(true);
-                            pluginImporter.SetCompatibleWithAnyPlatform(false);
-                            pluginImporter.SetCompatibleWithPlatform(libInfo.buildTarget, true);
-                            pluginImporter.SetEditorData("CPU", libInfo.cpu);
-                            pluginImporter.SetEditorData("OS", libInfo.os);
-                            if (libInfo.setPlatformCPU)
-                            {
-                                pluginImporter.SetPlatformData(libInfo.buildTarget, "CPU", libInfo.cpu);
-                            }
-                            EditorUtility.SetDirty(pluginImporter);
-                            pluginImporter.SaveAndReimport();
-                        }
-                    }
-
-                    if (allCopiesSucceeded)
-                    {
-                        if (AssetDatabase.MoveAssetToTrash(StagingFolder))
-                        {
-                            RuntimeUtils.DebugLogFormat("FMOD: Removed staging folder {0}", StagingFolder);
-                        }
-                        else
-                        {
-                            RuntimeUtils.DebugLogError(string.Format("FMOD: Could not remove staging folder {0}", StagingFolder));
-                        }
-                    }
-
-                    ResetUpdateStage();
-
-                    // This is so that Unity finds the new libraries
-                    EditorUtility.RequestScriptReload();
-                }
-            ),
-        };
-
-        private static PluginImporter GetPluginImporter(LibInfo libInfo)
-        {
-            string targetPath = GetTargetPath(libInfo);
-
-            if (targetPath != null)
-            {
-                return AssetImporter.GetAtPath(targetPath) as PluginImporter;
-            }
-            else
-            {
-                return null;
-            }
-        }
-
-        private static UpdateStep FindUpdateStep(Settings.SharedLibraryUpdateStages stage)
-        {
-            return UpdateSteps.FirstOrDefault(s => s.Stage == stage);
-        }
-
-        private static void ResetUpdateStage()
-        {
-            if (Settings.Instance.SharedLibraryUpdateStage != Settings.SharedLibraryUpdateStages.Start ||
-                Settings.Instance.SharedLibraryTimeSinceStart != 0)
-            {
-                Settings.Instance.SharedLibraryUpdateStage = Settings.SharedLibraryUpdateStages.Start;
-                Settings.Instance.SharedLibraryTimeSinceStart = 0;
-                EditorUtility.SetDirty(Settings.Instance);
-            }
-        }
-
-        public static UpdateStep Startup()
-        {
-            if (!AssetDatabase.IsValidFolder(StagingFolder))
-            {
-                ResetUpdateStage();
-                return null;
-            }
-
-            if (Settings.Instance.SharedLibraryUpdateStage == Settings.SharedLibraryUpdateStages.Start)
-            {
-                bool targetLibsExist = LibrariesToUpdate.Any(info => GetPluginImporter(info) != null);
-
-                if (targetLibsExist)
-                {
-                    Settings.Instance.SharedLibraryUpdateStage = Settings.SharedLibraryUpdateStages.DisableExistingLibraries;
-                    EditorUtility.SetDirty(Settings.Instance);
-                }
-                else
-                {
-                    FindUpdateStep(Settings.SharedLibraryUpdateStages.CopyNewLibraries).Execute();
-
-                    ResetUpdateStage();
-                    return null;
-                }
-            }
-
-            if (Settings.Instance.SharedLibraryUpdateStage == Settings.SharedLibraryUpdateStages.RestartUnity
-                && EditorApplication.timeSinceStartup < Settings.Instance.SharedLibraryTimeSinceStart)
-            {
-                // Unity has been restarted
-                Settings.Instance.SharedLibraryUpdateStage = Settings.SharedLibraryUpdateStages.CopyNewLibraries;
-                EditorUtility.SetDirty(Settings.Instance);
-            }
-
-            return GetNextUpdateStep();
-        }
-
-        public static UpdateStep GetNextUpdateStep()
-        {
-            UpdateStep step = FindUpdateStep(Settings.Instance.SharedLibraryUpdateStage);
-
-            if (step != null)
-            {
-                step.CacheDetails();
-            }
-
-            return step;
-        }
-    }
-
     public abstract class HelpContent : PopupWindowContent
     {
         private GUIContent icon;

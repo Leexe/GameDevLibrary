@@ -18,18 +18,15 @@ namespace FMODUnity
         }
 
         public const string DownloadURL = "https://www.fmod.com/download";
+        public const string ResourcesFolder = "Assets/Resources";
 
         // This is used to find the platform that implements the current Unity build target.
         private Dictionary<BuildTarget, Platform> PlatformForBuildTarget = new Dictionary<BuildTarget, Platform>();
 
-        private static string FMODFolderFull => RuntimeUtils.PluginBasePath;
-
-        private const string CacheFolderName = "Cache";
-        private static string CacheFolderRelative => $"{RuntimeUtils.PluginBasePath}/{CacheFolderName}";
-        private static string CacheFolderFull => $"{FMODFolderFull}/{CacheFolderName}";
+        private const string CacheFolderName = "FMOD";
+        public static string CacheFolderFull => $"{ResourcesFolder}/{CacheFolderName}";
 
         private const string RegisterStaticPluginsFile = "RegisterStaticPlugins.cs";
-        private static string RegisterStaticPluginsAssetPathRelative => $"{CacheFolderRelative}/{RegisterStaticPluginsFile}";
         private static string RegisterStaticPluginsAssetPathFull => $"{CacheFolderFull}/{RegisterStaticPluginsFile}";
 
         [NonSerialized]
@@ -60,15 +57,8 @@ namespace FMODUnity
 
         public void CreateSettingsAsset(string assetName)
         {
-            string resourcesPath = $"{FMODFolderFull}/Resources";
-
-            bool inPackagesFolder = resourcesPath.StartsWith("Packages/");
-            if (inPackagesFolder)
-            {
-                resourcesPath = "Assets/Plugins/FMOD/Resources";
-            }
-            EditorUtils.EnsureFolderExists(resourcesPath);
-            AssetDatabase.CreateAsset(RuntimeSettings, $"{resourcesPath}/{assetName}.asset");
+            EditorUtils.EnsureFolderExists(CacheFolderFull);
+            AssetDatabase.CreateAsset(RuntimeSettings, $"{CacheFolderFull}/{assetName}.asset");
 
             AddPlatformsToAsset();
         }
@@ -112,7 +102,7 @@ namespace FMODUnity
 
             RuntimeSettings.Platforms.ForEach(RemovePlatformFromAsset);
 
-            foreach (Platform platform in Resources.LoadAll<Platform>(Settings.SettingsAssetName))
+            foreach (Platform platform in Resources.LoadAll<Platform>(Settings.SettingsAssetPath))
             {
                 RemovePlatformFromAsset(platform);
             }
@@ -485,9 +475,8 @@ namespace FMODUnity
 
                 error = string.Format(
                     "{0}:\n" +
-                    "{1}\n" +
-                    "Please run the {2} menu command.\n",
-                    summary, string.Join("\n", missingPaths), FileReorganizer.ReorganizerMenuItemPath);
+                    "{1}\n",
+                    summary, string.Join("\n", missingPaths));
                 return false;
             }
 
@@ -538,13 +527,13 @@ namespace FMODUnity
                     if (!AssetDatabase.IsValidFolder(CacheFolderFull))
                     {
                         RuntimeUtils.DebugLogFormat("Creating {0}", CacheFolderFull);
-                        AssetDatabase.CreateFolder(FMODFolderFull, CacheFolderName);
+                        AssetDatabase.CreateFolder(ResourcesFolder, CacheFolderName);
                     }
 
                     // Generate registration code and import it so it's included in the build.
                     RuntimeUtils.DebugLogFormat("FMOD: Generating static plugin registration code in {0}", RegisterStaticPluginsAssetPathFull);
 
-                    string filePath = RegisterStaticPluginsAssetPathRelative.Replace("Assets", Application.dataPath);
+                    string filePath = RegisterStaticPluginsAssetPathFull.Replace("Assets", Application.dataPath);
                     CodeGeneration.GenerateStaticPluginRegistration(filePath, platform, reportError);
                     AssetDatabase.ImportAsset(RegisterStaticPluginsAssetPathFull);
                 }

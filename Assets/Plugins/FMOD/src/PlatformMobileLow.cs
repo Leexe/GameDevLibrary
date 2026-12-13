@@ -18,6 +18,7 @@ namespace FMODUnity
         }
 
         internal override string DisplayName { get { return "Low-End Mobile"; } }
+        internal override string FolderName { get { return ""; } }
         internal override void DeclareRuntimePlatforms(Settings settings)
         {
             settings.DeclareRuntimePlatform(RuntimePlatform.IPhonePlayer, this);
@@ -31,11 +32,6 @@ namespace FMODUnity
         }
 
         internal override Legacy.Platform LegacyIdentifier { get { return Legacy.Platform.MobileLow; } }
-
-        protected override BinaryAssetFolderInfo GetBinaryAssetFolder(BuildTarget buildTarget)
-        {
-            return null;
-        }
 
         protected override IEnumerable<FileRecord> GetBinaryFiles(BuildTarget buildTarget, bool allVariants, string suffix)
         {

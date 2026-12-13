@@ -11,8 +11,6 @@ namespace FMOD
     {
 #if UNITY_STANDALONE_WIN
         public const string dll = "fmodstudio" + suffix;
-#elif UNITY_WSA
-        public const string dll = "fmod" + suffix;
 #endif
     }
 }
@@ -21,7 +19,7 @@ namespace FMOD.Studio
 {
     public partial class STUDIO_VERSION
     {
-#if UNITY_STANDALONE_WIN || UNITY_WSA
+#if UNITY_STANDALONE_WIN
         public const string dll = "fmodstudio" + VERSION.suffix;
 #endif
     }
@@ -41,12 +39,10 @@ namespace FMODUnity
         }
 
         internal override string DisplayName { get { return "Windows"; } }
+        internal override string FolderName { get { return "win"; } }
         internal override void DeclareRuntimePlatforms(Settings settings)
         {
             settings.DeclareRuntimePlatform(RuntimePlatform.WindowsPlayer, this);
-            settings.DeclareRuntimePlatform(RuntimePlatform.WSAPlayerX86, this);
-            settings.DeclareRuntimePlatform(RuntimePlatform.WSAPlayerX64, this);
-            settings.DeclareRuntimePlatform(RuntimePlatform.WSAPlayerARM, this);
         }
 
 #if UNITY_EDITOR
@@ -54,33 +50,9 @@ namespace FMODUnity
         {
             yield return BuildTarget.StandaloneWindows;
             yield return BuildTarget.StandaloneWindows64;
-            yield return BuildTarget.WSAPlayer;
         }
 
         internal override Legacy.Platform LegacyIdentifier { get { return Legacy.Platform.Windows; } }
-#endif
-
-#if UNITY_WINRT_8_1 || UNITY_WSA_10_0
-        internal override string GetBankFolder()
-        {
-            return "ms-appx:///Data/StreamingAssets";
-        }
-#endif
-
-#if UNITY_EDITOR
-        protected override BinaryAssetFolderInfo GetBinaryAssetFolder(BuildTarget buildTarget)
-        {
-            switch (buildTarget)
-            {
-                case BuildTarget.StandaloneWindows:
-                case BuildTarget.StandaloneWindows64:
-                    return new BinaryAssetFolderInfo("win", "Plugins");
-                case BuildTarget.WSAPlayer:
-                    return new BinaryAssetFolderInfo("uwp", "Plugins/UWP");
-                default:
-                    throw new System.ArgumentException("Unrecognised build target: " + buildTarget);
-            }
-        }
 
         protected override IEnumerable<FileRecord> GetBinaryFiles(BuildTarget buildTarget, bool allVariants, string suffix)
         {
@@ -96,13 +68,6 @@ namespace FMODUnity
                     yield return new FileRecord("arm64/fmodstudio" + dllSuffix);
 #endif
                     yield return new FileRecord("x86_64/fmodstudio" + dllSuffix);
-                    break;
-                case BuildTarget.WSAPlayer:
-                    foreach (string architecture in new[] { "arm", "x64", "x86" })
-                    {
-                        yield return new FileRecord(string.Format("{0}/fmod{1}", architecture, dllSuffix));
-                        yield return new FileRecord(string.Format("{0}/fmodstudio{1}", architecture, dllSuffix));
-                    }
                     break;
                 default:
                     throw new System.NotSupportedException("Unrecognised Build Target");
@@ -121,8 +86,6 @@ namespace FMODUnity
                     yield return new FileRecord("x86_64/gvraudio.dll");
                     yield return new FileRecord("x86_64/resonanceaudio.dll");
                     break;
-                case BuildTarget.WSAPlayer:
-                    yield break;
                 default:
                     throw new System.NotSupportedException("Unrecognised Build Target");
             }
@@ -130,17 +93,13 @@ namespace FMODUnity
 
         internal override bool SupportsAdditionalCPP(BuildTarget target)
         {
-            return target != BuildTarget.WSAPlayer;
+            return true;
         }
 #endif
 
         internal override string GetPluginPath(string pluginName)
         {
-#if UNITY_STANDALONE_WIN
             return string.Format("{0}/{1}/{2}.dll", GetPluginBasePath(), RuntimeUtils.GetPluginArchitectureFolder(), pluginName);
-#else // UNITY_WSA
-            return string.Format("{0}.dll", pluginName);
-#endif
         }
 #if UNITY_EDITOR
         internal override OutputType[] ValidOutputTypes

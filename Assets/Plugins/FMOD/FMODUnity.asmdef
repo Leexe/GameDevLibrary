@@ -13,7 +13,7 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [
-        "UNITY_2021_3_OR_NEWER"
+        "UNITY_2022_3_OR_NEWER"
     ],
     "versionDefines": [
         {

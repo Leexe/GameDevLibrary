@@ -36,6 +36,7 @@ namespace FMODUnity
         }
 
         internal override string DisplayName { get { return "visionOS"; } }
+        internal override string FolderName { get { return "visionos"; } }
         internal override void DeclareRuntimePlatforms(Settings settings)
         {
             #if UNITY_VISIONOS
@@ -54,11 +55,6 @@ namespace FMODUnity
         }
 
         internal override Legacy.Platform LegacyIdentifier { get { return Legacy.Platform.None; } }
-
-        protected override BinaryAssetFolderInfo GetBinaryAssetFolder(BuildTarget buildTarget)
-        {
-            return new BinaryAssetFolderInfo("visionos", FileLayout.Release_2_2);
-        }
 
         protected override IEnumerable<FileRecord> GetBinaryFiles(BuildTarget buildTarget, bool allVariants, string suffix)
         {

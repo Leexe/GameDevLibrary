@@ -100,6 +100,7 @@ namespace FMODUnity
 #endif
 
         internal const string SettingsAssetName = "FMODStudioSettings";
+        internal const string SettingsAssetPath = "FMOD/" + SettingsAssetName;
 
         private static Settings instance = null;
         private static IEditorSettings editorSettings = null;
@@ -286,7 +287,7 @@ namespace FMODUnity
             {
                 isInitializing = true;
 
-                instance = Resources.Load(SettingsAssetName) as Settings;
+                instance = Resources.Load(SettingsAssetPath) as Settings;
 
                 if (instance == null)
                 {
@@ -639,6 +640,11 @@ namespace FMODUnity
                 {
                     AssetDatabase.DeleteAsset(oldCache);
                 }
+                oldCache = "Assets/Plugins/FMOD/Cache/Editor/FMODStudioCache.asset";
+                if (File.Exists(oldCache))
+                {
+                    AssetDatabase.DeleteAsset(oldCache);
+                }
 
                 editorSettings.AddMissingPlatforms();
 
@@ -665,7 +671,7 @@ namespace FMODUnity
             UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
             Platform[] assetPlatforms = assets.OfType<Platform>().ToArray();
 #else
-            Platform[] assetPlatforms = Resources.LoadAll<Platform>(SettingsAssetName);
+            Platform[] assetPlatforms = Resources.LoadAll<Platform>(SettingsAssetPath);
 #endif
 
             foreach (Platform newPlatform in assetPlatforms)
@@ -689,8 +695,8 @@ namespace FMODUnity
                         platformToDestroy = newPlatform;
                     }
 
-                    RuntimeUtils.DebugLogWarningFormat("FMOD: Cleaning up duplicate platform: ID  = {0}, name = '{1}', type = {2}",
-                        platformToDestroy.Identifier, platformToDestroy.DisplayName, platformToDestroy.GetType().Name);
+                    RuntimeUtils.DebugLogWarning(string.Format("FMOD: Cleaning up duplicate platform: ID  = {0}, name = '{1}', type = {2}",
+                        platformToDestroy.Identifier, platformToDestroy.DisplayName, platformToDestroy.GetType().Name));
 
                     DestroyImmediate(platformToDestroy, true);
                 }
@@ -827,26 +833,28 @@ namespace FMODUnity
             iOS,
             Android,
             Deprecated_1,
-            XboxOne,
-            PS4,
             Deprecated_2,
+            PS4,
             Deprecated_3,
+            Deprecated_4,
             AppleTV,
-            UWP,
+            Deprecated_5,
             Switch,
             WebGL,
-            Deprecated_4,
+            Deprecated_6,
             Reserved_1,
             Reserved_2,
             Reserved_3,
             Count,
         }
 
+        [Serializable]
         public class PlatformSettingBase
         {
             public Platform Platform;
         }
 
+        [Serializable]
         public class PlatformSetting<T> : PlatformSettingBase
         {
             public T Value;
@@ -921,10 +929,6 @@ namespace FMODUnity
                     return "PS4";
                 case Platform.Windows:
                     return "Windows";
-                case Platform.UWP:
-                    return "UWP";
-                case Platform.XboxOne:
-                    return "XBox One";
                 case Platform.Android:
                     return "Android";
                 case Platform.AppleTV:
@@ -964,8 +968,6 @@ namespace FMODUnity
                     return 2.3f;
                 case Platform.Console:
                     return 3;
-                case Platform.XboxOne:
-                    return 3.1f;
                 case Platform.PS4:
                     return 3.2f;
                 case Platform.Switch:
@@ -983,7 +985,6 @@ namespace FMODUnity
                 case Platform.Windows:
                 case Platform.Linux:
                 case Platform.Mac:
-                case Platform.UWP:
                 case Platform.WebGL:
                     return Platform.Desktop;
                 case Platform.MobileHigh:
@@ -993,7 +994,6 @@ namespace FMODUnity
                 case Platform.AppleTV:
                     return Platform.Mobile;
                 case Platform.Switch:
-                case Platform.XboxOne:
                 case Platform.PS4:
                 case Platform.Reserved_1:
                 case Platform.Reserved_2:

@@ -15,6 +15,7 @@ namespace FMODUnity
         private Legacy.Platform legacyIdentifier;
 
         internal override string DisplayName { get { return displayName; } }
+        internal override string FolderName { get { return displayName; } }
         internal override void DeclareRuntimePlatforms(Settings settings) { }
 #if UNITY_EDITOR
         internal override IEnumerable<BuildTarget> GetBuildTargets()
@@ -33,11 +34,6 @@ namespace FMODUnity
             group.AffirmProperties();
 
             return group;
-        }
-
-        protected override BinaryAssetFolderInfo GetBinaryAssetFolder(BuildTarget buildTarget)
-        {
-            return null;
         }
 
         protected override IEnumerable<FileRecord> GetBinaryFiles(BuildTarget buildTarget, bool allVariants, string suffix)

@@ -35,6 +35,7 @@ namespace FMODUnity
         }
 
         internal override string DisplayName { get { return "WebGL"; } }
+        internal override string FolderName { get { return "html5"; } }
         internal override void DeclareRuntimePlatforms(Settings settings)
         {
             settings.DeclareRuntimePlatform(RuntimePlatform.WebGLPlayer, this);
@@ -51,23 +52,15 @@ namespace FMODUnity
 
         internal override Legacy.Platform LegacyIdentifier { get { return Legacy.Platform.WebGL; } }
 
-        protected override BinaryAssetFolderInfo GetBinaryAssetFolder(BuildTarget buildTarget)
-        {
-            return new BinaryAssetFolderInfo("html5", "Plugins/WebGL");
-        }
-
         protected override IEnumerable<FileRecord> GetBinaryFiles(BuildTarget buildTarget, bool allVariants, string suffix)
         {
-            bool emVer_2_0_19 = false;
             bool emVer_3_1_8 = false;
             bool emVer_3_1_39 = false;
 
 #if UNITY_6000_0_OR_NEWER
             emVer_3_1_39 = true;
-#elif UNITY_2022_3_OR_NEWER
-            emVer_3_1_8 = true;
 #else
-            emVer_2_0_19 = true;
+            emVer_3_1_8 = true;
 #endif
 
             if (allVariants || emVer_3_1_39)
@@ -78,11 +71,6 @@ namespace FMODUnity
             if (allVariants || emVer_3_1_8)
             {
                 yield return new FileRecord(string.Format("3.1.8/libfmodstudio{0}.a", suffix));
-            }
-
-            if (allVariants || emVer_2_0_19)
-            {
-                yield return new FileRecord(string.Format("2.0.19/libfmodstudio{0}.a", suffix));
             }
         }
 

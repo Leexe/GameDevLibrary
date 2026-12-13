@@ -70,11 +70,6 @@ extern "C" void RegisterSuspendCallback(void (*callback)(bool))
 
     [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil usingBlock:^(NSNotification *notification)
     {
-        // Unity video playback prior to 2022.3 on tvOS breaks FMOD audio, so force a reset
-        #if TARGET_OS_TV && !UNITY_2022_3_OR_NEWER
-        gNeedsReset = true;
-        #endif
-
         if (gNeedsReset)
         {
             gSuspendCallback(true);

@@ -36,6 +36,7 @@ namespace FMODUnity
         }
 
         internal override string DisplayName { get { return "Apple TV"; } }
+        internal override string FolderName { get { return "tvos"; } }
         internal override void DeclareRuntimePlatforms(Settings settings)
         {
             settings.DeclareRuntimePlatform(RuntimePlatform.tvOS, this);
@@ -48,11 +49,6 @@ namespace FMODUnity
         }
 
         internal override Legacy.Platform LegacyIdentifier { get { return Legacy.Platform.AppleTV; } }
-
-        protected override BinaryAssetFolderInfo GetBinaryAssetFolder(BuildTarget buildTarget)
-        {
-            return new BinaryAssetFolderInfo("tvos", "Plugins/tvOS");
-        }
 
         protected override IEnumerable<FileRecord> GetBinaryFiles(BuildTarget buildTarget, bool allVariants, string suffix)
         {

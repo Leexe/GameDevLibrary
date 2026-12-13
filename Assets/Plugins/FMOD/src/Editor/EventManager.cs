@@ -18,14 +18,12 @@ namespace FMODUnity
 
         private const string AssetsFolderName = "Assets";
 
-        private const string CacheAssetName = "FMODStudioCache";
-        public static string CacheAssetFullName = EditorUtils.WritableAssetPath(CacheAssetName);
+        private const string CacheAssetName = "FMODStudioCache.asset";
+        public static string CacheAssetFullName = $"{EditorSettings.CacheFolderFull}/{CacheAssetName}";
         private static EventCache eventCache;
 
         private const string StringBankExtension = "strings.bank";
         private const string BankExtension = "bank";
-
-        private static HashSet<string> newBankPaths = new HashSet<string>();
 
 #if UNITY_EDITOR
         [MenuItem("FMOD/Refresh Banks", priority = 1)]
@@ -70,17 +68,6 @@ namespace FMODUnity
             if (eventCache == null)
             {
                 eventCache = AssetDatabase.LoadAssetAtPath(CacheAssetFullName, typeof(EventCache)) as EventCache;
-
-                // If new libraries need to be staged, or the staging process is in progress, clear the cache and exit.
-                if (StagingSystem.SourceLibsExist)
-                {
-                    if (eventCache != null)
-                    {
-                        ClearCache();
-                    }
-                    return null;
-                }
-
                 if (eventCache == null || eventCache.cacheVersion != FMOD.VERSION.number)
                 {
                     RuntimeUtils.DebugLog("FMOD: Event cache is missing or in an old format; creating a new instance.");
@@ -609,7 +596,6 @@ namespace FMODUnity
             BuildStatusWatcher.OnBuildStarted += () => {
                 BuildTargetChanged();
                 CopyToStreamingAssets(EditorUserBuildSettings.activeBuildTarget);
-                ApplyFMODLabel();
             };
             BuildStatusWatcher.OnBuildEnded += () => {
                 UpdateBankStubAssets(EditorUserBuildSettings.activeBuildTarget);
@@ -827,27 +813,12 @@ namespace FMODUnity
 
             bool madeChanges = false;
 
+            HashSet<string> bankPaths = new HashSet<string>();
+
             try
             {
                 // Clean out any stale .bank files
-                string[] existingBankFiles =
-                    Directory.GetFiles(bankTargetFolder, "*" + bankTargetExtension, SearchOption.AllDirectories);
-
-                foreach (string bankFilePath in existingBankFiles)
-                {
-                    string bankName = EditorBankRef.CalculateName(bankFilePath, bankTargetFolder);
-
-                    if (!eventCache.EditorBanks.Exists(x => x.Name == bankName))
-                    {
-                        string assetPath = bankFilePath.Replace(Application.dataPath, AssetsFolderName);
-
-                        if (AssetHasLabel(assetPath, FMODLabel))
-                        {
-                            AssetDatabase.MoveAssetToTrash(assetPath);
-                            madeChanges = true;
-                        }
-                    }
-                }
+                DeleteStaleFiles(bankTargetFolder, bankTargetExtension, out madeChanges);
 
                 // Copy over any files that don't match timestamp or size or don't exist
                 AssetDatabase.StartAssetEditing();
@@ -882,7 +853,7 @@ namespace FMODUnity
 
                         string assetString = targetPathFull.Replace(Application.dataPath, "Assets");
                         AssetDatabase.ImportAsset(assetString);
-                        newBankPaths.Add(assetString);
+                        bankPaths.Add(assetString);
                     }
                 }
 
@@ -906,6 +877,7 @@ namespace FMODUnity
                 AssetDatabase.Refresh();
                 RuntimeUtils.DebugLogFormat("FMOD Studio: copy banks for platform {0} : copying banks from {1} to {2} succeeded",
                     platform.DisplayName, bankSourceFolder, bankTargetFolder);
+                ApplyFMODLabel(bankPaths);
             }
         }
 
@@ -951,6 +923,8 @@ namespace FMODUnity
 
             bool madeChanges = false;
 
+            HashSet<string> bankPaths = new HashSet<string>();
+
             Directory.CreateDirectory(bankTargetFolder);
 
             try
@@ -958,24 +932,7 @@ namespace FMODUnity
                 const string BankAssetExtension = ".bytes";
 
                 // Clean out any stale stubs
-                string[] existingBankFiles =
-                    Directory.GetFiles(bankTargetFolder, "*" + BankAssetExtension, SearchOption.AllDirectories);
-
-                foreach (string bankFilePath in existingBankFiles)
-                {
-                    string bankName = EditorBankRef.CalculateName(bankFilePath, bankTargetFolder);
-
-                    if (!eventCache.EditorBanks.Exists(x => x.Name == bankName))
-                    {
-                        string assetPath = bankFilePath.Replace(Application.dataPath, AssetsFolderName);
-
-                        if (AssetHasLabel(assetPath, FMODLabel))
-                        {
-                            AssetDatabase.MoveAssetToTrash(assetPath);
-                            madeChanges = true;
-                        }
-                    }
-                }
+                DeleteStaleFiles(bankTargetFolder, BankAssetExtension, out madeChanges);
 
                 // Create any stubs that don't exist, and ensure any that do exist have the correct data
                 AssetDatabase.StartAssetEditing();
@@ -1022,8 +979,7 @@ namespace FMODUnity
                             string assetPath = targetPathFull.Replace(Application.dataPath, "Assets");
                             AssetDatabase.ImportAsset(assetPath);
 
-                            UnityEngine.Object obj = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(assetPath);
-                            AssetDatabase.SetLabels(obj, new string[] { FMODLabel });
+                            bankPaths.Add(assetPath);
                         }
                     }
                 }
@@ -1046,6 +1002,7 @@ namespace FMODUnity
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 Debug.LogFormat("FMOD: Updated bank stubs in {0} to match {1}", bankTargetFolder, bankSourceFolder);
+                ApplyFMODLabel(bankPaths);
             }
         }
 
@@ -1411,9 +1368,9 @@ namespace FMODUnity
             }
         }
 
-        private static void ApplyFMODLabel()
+        private static void ApplyFMODLabel(HashSet<string> bankPaths)
         {
-            foreach (string assetPath in newBankPaths)
+            foreach (string assetPath in bankPaths)
             {
                 if (!AssetHasLabel(assetPath, FMODLabel))
                 {
@@ -1421,8 +1378,29 @@ namespace FMODUnity
                     AssetDatabase.SetLabels(obj, new string[] { FMODLabel });
                 }
             }
+        }
 
-            newBankPaths.Clear();
+        private static void DeleteStaleFiles(string bankTargetFolder, string bankTargetExtension, out bool madeChanges)
+        {
+            madeChanges = false;
+            string[] existingBankFiles =
+                Directory.GetFiles(bankTargetFolder, "*" + bankTargetExtension, SearchOption.AllDirectories);
+
+            foreach (string bankFilePath in existingBankFiles)
+            {
+                string bankName = EditorBankRef.CalculateName(bankFilePath, bankTargetFolder);
+
+                if (!eventCache.EditorBanks.Exists(x => x.Name == bankName))
+                {
+                    string assetPath = bankFilePath.Replace(Application.dataPath, AssetsFolderName);
+
+                    if (AssetHasLabel(assetPath, FMODLabel))
+                    {
+                        AssetDatabase.MoveAssetToTrash(assetPath);
+                        madeChanges = true;
+                    }
+                }
+            }
         }
     }
 }

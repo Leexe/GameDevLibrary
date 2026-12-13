@@ -1,7 +1,8 @@
 fileFormatVersion: 2
 guid: 77fe4a7edb1590848943702df0444855
 PluginImporter:
-  serializedVersion: 1
+  externalObjects: {}
+  serializedVersion: 3
   iconMap: {}
   executionOrder: {}
   isPreloaded: 0
@@ -21,23 +22,7 @@ PluginImporter:
         CPU: x86_64
         DefaultValueInitialized: true
         OS: Linux
-    Linux:
-      enabled: 0
-      settings:
-        CPU: None
     Linux64:
-      enabled: 0
-      settings:
-        CPU: x86_64
-    LinuxUniversal:
-      enabled: 0
-      settings:
-        CPU: x86_64
-    OSXIntel:
-      enabled: 0
-      settings:
-        CPU: None
-    OSXIntel64:
       enabled: 0
       settings:
         CPU: None
@@ -45,10 +30,6 @@ PluginImporter:
       enabled: 0
       settings:
         CPU: None
-    SamsungTV:
-      enabled: 0
-      settings:
-        STV_MODEL: STANDARD_15
     Win:
       enabled: 0
       settings:

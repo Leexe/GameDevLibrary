@@ -308,31 +308,7 @@ namespace FMODUnity
     public static class RuntimeUtils
     {
 #if UNITY_EDITOR
-        private static string pluginBasePath;
-
-        public const string BaseFolderGUID = "06ae579381df01a4a87bb149dec89954";
-        public const string PluginBasePathDefault = "Assets/Plugins/FMOD";
-
-        public static string PluginBasePath
-        {
-            get
-            {
-                if (pluginBasePath == null)
-                {
-                    pluginBasePath = AssetDatabase.GUIDToAssetPath(BaseFolderGUID);
-
-                    if (string.IsNullOrEmpty(pluginBasePath))
-                    {
-                        pluginBasePath = PluginBasePathDefault;
-
-                        DebugLogWarningFormat("FMOD: Couldn't find base folder with GUID {0}; defaulting to {1}",
-                            BaseFolderGUID, pluginBasePath);
-                    }
-                }
-
-                return pluginBasePath;
-            }
-        }
+        public const string PluginBasePath = "Packages/com.fmod.fmod-for-unity.v204";
 #endif
 
         public static string GetCommonPlatformPath(string path)
@@ -505,7 +481,7 @@ namespace FMODUnity
                 case ThreadType.Convolution_2:
                     return FMOD.THREAD_TYPE.CONVOLUTION2;
                 default:
-                    throw new ArgumentException("Unrecognised thread type '" + threadType.ToString() + "'");
+                    throw new ArgumentException(string.Format("Unrecognised thread type '{0}'", threadType.ToString()));
             }
         }
 
@@ -627,19 +603,5 @@ namespace FMODUnity
                     return "x86_64";
             }
         }
-
-#if UNITY_EDITOR
-        public static string WritableAssetPath(string subPath)
-        {
-            if (RuntimeUtils.PluginBasePath.StartsWith("Assets/"))
-            {
-                return $"{RuntimeUtils.PluginBasePath}/{subPath}.asset";
-            }
-            else
-            {
-                return $"Assets/Plugins/FMOD/{subPath}.asset";
-            }
-        }
-#endif
     }
 }
